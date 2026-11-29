@@ -65,7 +65,7 @@ After setup, the base image merges this server into `/home/container/.config/ope
     "servers": {
       "penpot": {
         "type": "remote",
-        "url": "https://penpot.lan/mcp/stream?userToken={file:/home/container/.config/token/penpot}",
+        "url": "https://penpot.l.an/mcp/stream?userToken={file:/home/container/.config/token/penpot}",
         "oauth": false
       }
     }
@@ -83,7 +83,7 @@ The unused Git BuildKit secret mount has been removed. Host publication authenti
 
 ## Connect and verify
 
-1. Open a Penpot design file at `https://penpot.lan` and select **File → MCP Server → Connect**. Keep that browser tab active.
+1. Open a Penpot design file at `https://penpot.l.an` and select **File → MCP Server → Connect**. Keep that browser tab active.
 2. In OpenCode, open `/mcps` and check Penpot's status. `opencode mcp list` also lists MCP connections; an empty list is not proof that the config file is absent. Inspect config discovery privately if needed.
 3. Ask: “Use Penpot to list pages without changing anything.” Agents can edit designs, so start read-only.
 

@@ -10,7 +10,7 @@ import tempfile
 
 SERVER = {
   "type": "remote",
-  "url": "https://penpot.lan/mcp/stream?userToken={file:/home/container/.config/token/penpot}",
+  "url": "https://penpot.l.an/mcp/stream?userToken={file:/home/container/.config/token/penpot}",
   "oauth": False,
 }
 # Each transformation protects quoted strings and runs only once.
