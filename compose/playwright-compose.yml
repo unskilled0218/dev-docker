@@ -7,6 +7,7 @@ services:
     working_dir: /home/pwuser
     init: true
     shm_size: "1gb"
+    restart: unless-stopped
     environment:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
     command: ["npx", "-y", "playwright@1.64.1", "run-server", "--host", "0.0.0.0", "--port", "3000"]
