@@ -23,6 +23,15 @@ RUN bash /tmp/install-docker.sh &&\
   rm /tmp/install-docker.sh &&\
   rm -rf /var/lib/apt/lists/*
 
+# Bash scripts read BASH_ENV; interactive shells use the same hook via .bashrc.
+RUN cat > /etc/bash-update-skills <<'EOF'
+if [[ $EUID == 1000 ]]; then
+  # Serialize updates to the shared checkout. The updater starts Bash itself.
+  BASH_ENV=/dev/null flock "$HOME/.local/update-skills.lock" \
+    "$HOME/.local/bin/update-skills" </dev/null >&2 || echo 'update-skills failed' >&2
+fi
+EOF
+
 USER ${USER_NAME}
 
 RUN mkdir -p /home/${USER_NAME}/workdir &&\
@@ -38,3 +47,7 @@ COPY --chown=1000:1000 user-config/ssh/ /home/container/.ssh/
 COPY --chown=1000:1000 user-config/gitconfig /home/container/.gitconfig
 COPY --chown=1000:1000 user-config/token/ /home/container/.config/token/
 RUN chmod 0700 /home/container/.ssh /home/container/.config/token
+
+RUN test -x "$HOME/.local/bin/update-skills" &&\
+  printf '\nif [[ $- == *i* ]]; then . /etc/bash-update-skills; fi\n' >> "$HOME/.bashrc"
+ENV BASH_ENV=/etc/bash-update-skills
