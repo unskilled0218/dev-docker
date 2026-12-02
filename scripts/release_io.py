@@ -106,8 +106,7 @@ def capture(arguments, limit=REF_LIMIT, seconds=60, input_data=None, streams=Non
   try:
     if observer is not None:
       notify("start")
-    environment = {key: value for key, value in os.environ.items() if key not in (
-      "GIT_TOKEN", "GIT_USERNAME", "FORGEJO_TOKEN_FILE", "FORGEJO_USERNAME")}
+    environment = {key: value for key, value in os.environ.items() if key not in ("GIT_TOKEN", "GIT_USERNAME")}
     process = subprocess.Popen(arguments, stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=environment,
                                start_new_session=True, pass_fds=tuple(writer for _, writer in pipes.values()))

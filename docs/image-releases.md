@@ -31,8 +31,8 @@ Keep `scripts/install-docker.sh` and `scripts/configure-opencode.py` as regular,
 
 | Input | Selection, highest priority first |
 |---|---|
-| Release token **file path** | `GIT_TOKEN`, `FORGEJO_TOKEN_FILE`, then `token_file` (default `~/.config/token/git`) |
-| Registry username | `GIT_USERNAME`, `FORGEJO_USERNAME`, then configured `username` |
+| Release token **file path** | `GIT_TOKEN`, then `token_file` (default `~/.config/token/git`) |
+| Registry username | `GIT_USERNAME`, then configured `username` |
 | Custom CA file | `BUILD_CERT_FILE`, then `certificate_file` (default `/usr/local/share/ca-certificates/lan.crt`) |
 
 Empty overrides use the next setting. Never put token **values** in these variables. Both builds require a non-symlink, caller-owned regular token file outside the repository, mode `0600` or `0400`. Publication uses it for API access and registry login. Overriding its path does not replace the files copied into the image.

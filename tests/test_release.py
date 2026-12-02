@@ -84,12 +84,12 @@ class ReleaseFixture(unittest.TestCase):
                 "namespace": owner, "repository": repository, "server_version": {"version": "28.2.0"}})
     self.env = dict(os.environ, PATH=str(self.bin) + ":" + os.environ["PATH"],
                     TEST_STATE=str(self.state_path), REAL_GIT=self.real_git,
-                    FORGEJO_TOKEN_FILE=str(self.token), BUILD_CERT_FILE=str(self.cert),
+                    GIT_TOKEN=str(self.token), BUILD_CERT_FILE=str(self.cert),
                      HOME=str(self.home), BUILD_SSH_DIR=str(self.ssh),
                      BUILD_GITCONFIG_FILE=str(self.gitconfig), BUILD_TOKEN_DIR=str(self.tokens),
                      GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1",
                     DOCKER_CONFIG=str(self.docker_config), TMPDIR=str(self.root))
-    for name in ("GIT_TOKEN", "GIT_USERNAME", "FORGEJO_USERNAME", "DOCKER_CONTEXT", "DOCKER_HOST",
+    for name in ("GIT_USERNAME", "DOCKER_CONTEXT", "DOCKER_HOST",
                  "BUILDX_CONFIG", "RELEASE_LOCK_FD"):
       self.env.pop(name, None)
 
@@ -661,8 +661,7 @@ class DataBoundaryTests(ReleaseFixture):
       data.credentials(self.project, work, config)
       self.assertEqual((work / "token").read_text(), "shared-synthetic-key")
     for settings, environment in ((config | {"token_file": "~/.config/git/token"}, {}),
-                                  (config, {"GIT_TOKEN": str(legacy)}),
-                                  (config, {"FORGEJO_TOKEN_FILE": str(legacy)})):
+                                  (config, {"GIT_TOKEN": str(legacy)})):
       with self.subTest(environment=environment), patch.dict(os.environ, {"HOME": str(self.root)} | environment, clear=True):
         data.credentials(self.project, work, settings)
         self.assertEqual((work / "token").read_text(), "legacy-synthetic-key")
@@ -731,10 +730,9 @@ class DataBoundaryTests(ReleaseFixture):
     other.write_text("new-secret")
     other.chmod(0o400)
     cases = [({}, "test-secret", "dev"),
-             ({"GIT_TOKEN": "", "FORGEJO_TOKEN_FILE": str(self.token)}, "test-secret", "dev"),
-             ({"GIT_TOKEN": str(other), "FORGEJO_TOKEN_FILE": str(self.token),
-               "GIT_USERNAME": "new", "FORGEJO_USERNAME": "old"}, "new-secret", "new"),
-             ({"FORGEJO_USERNAME": "old", "GIT_USERNAME": ""}, "test-secret", "old"),
+             ({"GIT_TOKEN": "", "GIT_USERNAME": ""}, "test-secret", "dev"),
+             ({"GIT_TOKEN": str(other), "GIT_USERNAME": "new"}, "new-secret", "new"),
+             ({"GIT_USERNAME": "new"}, "test-secret", "new"),
              ({"GIT_TOKEN": str(other)}, "new-secret", "dev")]
     for environment, token, login in cases:
       with self.subTest(environment=environment), patch.dict(os.environ, environment, clear=True):

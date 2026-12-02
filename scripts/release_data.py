@@ -292,9 +292,9 @@ def init(root, work, mode):
 
 
 def credentials(root, work, config):
-  username = os.environ.get("GIT_USERNAME") or os.environ.get("FORGEJO_USERNAME") or config["username"]
+  username = os.environ.get("GIT_USERNAME") or config["username"]
   require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", username), "Invalid login override")
-  token_path = Path(os.environ.get("GIT_TOKEN") or os.environ.get("FORGEJO_TOKEN_FILE") or config["token_file"]).expanduser()
+  token_path = Path(os.environ.get("GIT_TOKEN") or config["token_file"]).expanduser()
   if not token_path.is_absolute():
     token_path = root / token_path
   require(not token_path.resolve().is_relative_to(root.resolve()), "Keep credentials outside project")
@@ -373,7 +373,7 @@ def build_logs(root, work, config):
               str(work.resolve()), str(directory), str(directory.resolve())]
     values += release_logs.credential_values(docker)
     values += release_logs.proxy_values(docker_proxies(docker.get("proxies")))
-    paths = [config["token_file"], *(os.environ.get(name) for name in ("GIT_TOKEN", "FORGEJO_TOKEN_FILE"))]
+    paths = [config["token_file"], os.environ.get("GIT_TOKEN")]
     for value in filter(None, paths):
       path = Path(value).expanduser()
       values.extend((value, str(path), str((root / path).absolute())))
