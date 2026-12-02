@@ -11,7 +11,7 @@ from test_release import data, ports
 
 class HttpDiagnosticsTests(unittest.TestCase):
   def setUp(self):
-    temporary = tempfile.TemporaryDirectory(dir="/tmp/opencode")
+    temporary = tempfile.TemporaryDirectory()
     self.addCleanup(temporary.cleanup)
     self.work = Path(temporary.name)
     self.config = {"gitea": "https://registry.invalid", "repository": "owner/repo"}

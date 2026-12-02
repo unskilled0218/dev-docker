@@ -5,7 +5,9 @@ USER root
 
 RUN apt update &&\
   apt install -y python3-full &&\
-  curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - &&\
+  curl -fsSL https://deb.nodesource.com/setup_lts.x -o /tmp/nodesource-setup.sh &&\
+  bash /tmp/nodesource-setup.sh &&\
+  rm /tmp/nodesource-setup.sh &&\
   apt install -y nodejs &&\
   apt clean &&\
   rm -rf /var/lib/apt/lists/* &&\

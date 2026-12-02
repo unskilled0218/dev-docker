@@ -12,7 +12,7 @@
 ./scripts/release.sh
 ```
 
-Version `0.1.26` uses plain version tags (for example, `0.1.26`). Builds only the AMD64 `base` and `npm` development images. `./scripts/release.sh` publishes version and `latest` tags from clean, pushed `main` and links both packages to this repository. Android, Tauri, and Switchboard Dockerfiles remain for manual use. See [image releases](docs/image-releases.md) for settings, package visibility, credentials, recovery, and verification limits, including [release error guidance](docs/image-releases.md#http-error-diagnostics).
+`./scripts/release.sh` publishes only the AMD64 `base` and `npm` images from clean, pushed `main`. Both receive the plain tag from `VERSION` (for example, `0.2.2`) and `latest`. See [image releases](docs/image-releases.md) for settings, package links, credentials, recovery, and [HTTP errors](docs/image-releases.md#http-error-diagnostics). The [Android emulator](docs/android-vm.md) builds separately. Tauri Compose requires an externally supplied `tauri-dev:latest` image.
 
 First publication creates missing packages after verifying authenticated owner inventory; no prior local build or manual package creation is needed.
 
@@ -63,5 +63,5 @@ xhost +local:docker
 2. Run command
 
 ```bash
-npm run anroid-linux
+npm run android-linux
 ```

@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import unittest
 
+from compose_config import compose_config
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("configure_opencode", ROOT / "scripts/configure-opencode.py")
@@ -18,7 +20,7 @@ SPEC.loader.exec_module(configure)
 
 class PenpotConfigTests(unittest.TestCase):
   def setUp(self):
-    temporary = tempfile.TemporaryDirectory(dir="/tmp/opencode")
+    temporary = tempfile.TemporaryDirectory()
     self.addCleanup(temporary.cleanup)
     self.root = Path(temporary.name)
     self.directory = self.root / "config/opencode"
@@ -233,7 +235,7 @@ class ImageContracts(unittest.TestCase):
   def test_config_runs_as_container_after_setup_without_penpot_secret(self):
     content = (ROOT / "Dockerfile/base.Dockerfile").read_text()
     user = content.index("USER ${USER_NAME}")
-    setup = content.index("scripts/setup.sh | bash")
+    setup = content.index("bash /tmp/agents-setup.sh")
     run = content.index("python3 /tmp/configure-opencode.py")
     self.assertLess(user, setup)
     self.assertLess(setup, run)
@@ -251,13 +253,11 @@ class ImageContracts(unittest.TestCase):
     self.assertNotIn(".config/git/token", content)
 
   def test_compose_uses_baked_personal_files_without_host_mounts(self):
-    content = (ROOT / "compose/docker-compose.yml").read_text()
-    for path in ("${HOME}/.ssh", "${HOME}/.gitconfig", "${HOME}/.config/token"):
-      self.assertNotIn(path, content)
-    self.assertNotIn(".config/git/token", content)
-    self.assertNotIn(".config/penpot/token", content)
-    for original in ("./:/home/container/workdir", "/var/run/docker.sock"):
-      self.assertIn(original, content)
+    mounts = compose_config("docker-compose.yml")["services"]["app"]["volumes"]
+    self.assertCountEqual([(mount["type"], mount["source"], mount["target"]) for mount in mounts], [
+      ("bind", str(ROOT / "compose"), "/home/container/workdir"),
+      ("bind", "/var/run/docker.sock", "/var/run/docker.sock"),
+    ])
 
 
 if __name__ == "__main__":

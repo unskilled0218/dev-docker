@@ -10,7 +10,7 @@ import time
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
-from test_release import PROJECT, ReleaseFixture, data, ports
+from test_release import ReleaseFixture, data, ports
 
 
 class PackagePublicationTests(ReleaseFixture):
@@ -228,11 +228,9 @@ class PackagePublicationTests(ReleaseFixture):
     self.assertFalse(any(k == "link" for k, _ in state["effects"]))
     self.assertEqual(state["packages"]["base"]["repository"], foreign)
 
-  def test_excluded_images_remain_manual_and_do_not_block_either_mode(self):
-    retained = ["android", "tauri", "switchboard"]
-    for name in retained:
-      self.assertTrue((PROJECT / "Dockerfile" / (name + ".Dockerfile")).is_file())
-      (self.project / "Dockerfile" / (name + ".Dockerfile")).unlink()
+  def test_excluded_images_do_not_block_either_mode(self):
+    # Android is the only manual Dockerfile currently in the fixture.
+    (self.project / "Dockerfile/android.Dockerfile").unlink()
     self.git("add", "Dockerfile")
     self.git("commit", "-m", "Remove excluded inputs from test fixture only")
     excluded = ("my-base", "npm-non-root", "android-dev", "android", "tauri-dev", "switchboard")

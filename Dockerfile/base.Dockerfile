@@ -23,7 +23,7 @@ RUN bash /tmp/install-docker.sh &&\
   rm /tmp/install-docker.sh &&\
   rm -rf /var/lib/apt/lists/*
 
-# Bash scripts read BASH_ENV; interactive shells use the same hook via .bashrc.
+# Interactive shells source this hook via .bashrc.
 RUN cat > /etc/bash-update-skills <<'EOF'
 if [[ $EUID == 1000 ]]; then
   # Serialize updates to the shared checkout. The updater starts Bash itself.
@@ -35,7 +35,9 @@ EOF
 USER ${USER_NAME}
 
 RUN mkdir -p /home/${USER_NAME}/workdir &&\
-  curl -fsSL https://git.l.an/dev/agents/raw/branch/main/scripts/setup.sh | bash
+  curl -fsSL https://git.l.an/dev/agents/raw/branch/main/scripts/setup.sh -o /tmp/agents-setup.sh &&\
+  bash /tmp/agents-setup.sh &&\
+  rm /tmp/agents-setup.sh
 
 COPY --chown=1000:1000 scripts/configure-opencode.py /tmp/configure-opencode.py
 RUN test -x /home/${USER_NAME}/.opencode/bin/opencode &&\
@@ -50,4 +52,3 @@ RUN chmod 0700 /home/container/.ssh /home/container/.config/token
 
 RUN test -x "$HOME/.local/bin/update-skills" &&\
   printf '\nif [[ $- == *i* ]]; then . /etc/bash-update-skills; fi\n' >> "$HOME/.bashrc"
-ENV BASH_ENV=/etc/bash-update-skills

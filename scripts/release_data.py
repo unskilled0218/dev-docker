@@ -41,6 +41,7 @@ USER_FILE_LIMIT = 1024 * 1024
 USER_TOTAL_LIMIT = 16 * 1024 * 1024
 USER_ENTRY_LIMIT = 1024
 USER_DEPTH_LIMIT = 16
+BUILD_SCRIPTS = ("scripts/install-docker.sh", "scripts/configure-opencode.py")
 
 
 def digest(value):
@@ -94,8 +95,8 @@ def settings(root):
   expected = [{"name": name, "dockerfile": "Dockerfile/" + file + ".Dockerfile", "parent": parent}
               for name, file, parent in GRAPH]
   require(config["images"] == expected, "Expected the ordered two-image dependency graph")
-  regular(root, "scripts/install-docker.sh")
-  regular(root, "scripts/configure-opencode.py")
+  for name in BUILD_SCRIPTS:
+    regular(root, name)
   for item in expected:
     content = read(regular(root, item["dockerfile"])).decode()
     if item["parent"]:
@@ -844,7 +845,7 @@ def snapshot(root, work, config, local):
     value = read(regular(root, name)) if local else blob(root, config["commit"], name)
     (context / name).write_bytes(value)
   (context / "scripts").mkdir()
-  for name in ("scripts/install-docker.sh", "scripts/configure-opencode.py"):
+  for name in BUILD_SCRIPTS:
     value = read(regular(root, name)) if local else blob(root, config["commit"], name)
     (context / name).write_bytes(value)
   for name, _, _ in CERTIFICATES:

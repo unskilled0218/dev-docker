@@ -34,7 +34,7 @@ Review `scripts/release.json` before use. Its strict schema names this repositor
 
 Only `base` and `npm` build or publish, in that order. Release names are `git.l.an/dev/base` and `git.l.an/dev/npm`; npm uses the verified base digest, not a mutable parent tag. Both receive `<VERSION>` and `latest` aliases. Package association is explicitly verified; OCI source labels alone do not establish repository visibility. No reassignment occurs.
 
-Android, Tauri, and Switchboard are excluded from both modes, validation prerequisites, release inventories, staging, tag identities, and package links. Their Dockerfiles remain for manual builds with explicitly available parents: Android defaults to `npm:latest`; Tauri/Switchboard default to a manually built `android:latest`. The automated script does not produce that Android parent. Old package names, excluded packages, and historical aliases remain untouched; this is not a remote migration or cleanup command.
+Android, Tauri, and Switchboard are outside the release graph. Follow the [Android emulator guide](android-vm.md) to build its standalone Debian image. `compose/tauri-compose.yml` requires an externally supplied `tauri-dev:latest`; this repository provides no Tauri or Switchboard Dockerfile. Previously published aliases and packages remain untouched.
 
 Publication requires Git, curl, Docker Buildx, a reachable selected builder advertising `linux/amd64`, independent Git authentication, trusted HTTPS, and a clean, already-pushed `main`. Fetch and push origins must each identify the configured project; multiple destinations are refused. The script never pushes source. One operator must exclude all other writers across the repository, two images, and their package associations; a checkout lock is not a distributed lock.
 
@@ -153,6 +153,10 @@ Docker capture retains its existing 16 MiB stdout and 1 MiB stderr budgets and 7
 These protections are not universal secret detection. Downloaded setup scripts, custom encodings, unknown runtime credentials, and passwords held only by external helpers can escape known-value matching. Do not echo secrets or dump configuration in build steps, and inspect logs privately before sharing them. Offline tests verify filtering and supervision with synthetic data; they do not certify native Buildx behavior or production privacy for arbitrary build scripts.
 
 ## Offline verification
+
+The Python suite requires the Docker CLI with Compose v2 supporting `config --format json`. Configuration checks render local files without a daemon or network. Tests use the system temporary directory (override with `TMPDIR`).
+
+In the development images, interactive Bash sessions update skills on startup. Noninteractive Bash commands, including release validation, do not run the automatic updater.
 
 The npm image now contains a Playwright 1.64.1 client without local browsers or browser-specific system libraries. Start the separate official browser service before attached application/client projects; see [remote Playwright setup](playwright.md). The release graph still publishes only base and npm, not the upstream browser image. The base setup script and certificate trust remain in place; personal credentials are now copied into images instead of supplied through the unused build secret and Compose mounts. The automatic OpenCode server command and default server password were removed.
 

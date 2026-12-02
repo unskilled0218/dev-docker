@@ -131,6 +131,8 @@ Only attach trusted containers: any container on this network can control the br
 
 ## Verification
 
+The Python configuration tests require Docker Compose v2 with `config --format json`. They do not require a running daemon. Only the opt-in smoke test starts containers.
+
 ```bash
 python3 -B -m unittest discover -s tests -v
 node --test tests/test_playwright.cjs

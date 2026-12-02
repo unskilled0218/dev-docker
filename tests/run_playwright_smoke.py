@@ -41,7 +41,7 @@ def main():
   # Healthcheck source is inlined only for smoke tests on remote Docker daemons.
   browser["command"] = ["sh", "-c", "sleep 15; exec " + shlex.join(original_start)]
   configs = []
-  with tempfile.TemporaryDirectory(prefix=prefix + "-", dir="/tmp/opencode") as temporary:
+  with tempfile.TemporaryDirectory(prefix=prefix + "-") as temporary:
     directory = Path(temporary)
 
     def compose(config, *arguments, check=True, timeout=180):

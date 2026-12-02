@@ -1,6 +1,8 @@
 """Offline installer contracts; every external installer command is a safe stub."""
 
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -33,7 +35,46 @@ class DockerInstallerTests(unittest.TestCase):
     self.assertTrue(package_runs[0].endswith("rm -rf /var/lib/apt/lists/*"))
     self.assertNotRegex(content, r"\bapt\s+(?:update|install)\b")
     self.assertNotRegex(content, r"https?://\S*install-docker\.sh")
-    self.assertIn("scripts/setup.sh | bash", content)
+
+  def test_setup_download_failure_stops_each_build_step(self):
+    for name in ("base", "npm"):
+      with self.subTest(image=name), tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        dockerfile = (ROOT / f"Dockerfile/{name}.Dockerfile").read_text().replace("\\\n", " ")
+        step = next(line for line in dockerfile.splitlines() if line.startswith("RUN ") and "curl -fsSL https://" in line)
+        # Exercise the download and everything gated on it. No real commands on PATH.
+        chain = step[step.index("curl -fsSL"):]
+        for program, body in {"curl": "exit 47", "bash": "echo ran > ran"}.items():
+          stub = root / program
+          stub.write_text("#!/bin/sh\n" + body + "\n")
+          stub.chmod(0o755)
+        result = subprocess.run(["/bin/sh", "-c", chain], cwd=root, env={"PATH": directory}, timeout=5)
+        self.assertEqual(result.returncode, 47)
+        self.assertFalse((root / "ran").exists())
+
+  def test_release_entry_points_skip_interactive_updater(self):
+    content = (ROOT / "Dockerfile/base.Dockerfile").read_text()
+    self.assertNotRegex(content, r"(?m)^ENV\s+.*BASH_ENV")
+    hook = re.search(r"RUN cat > /etc/bash-update-skills <<'EOF'\n(.*?)\nEOF", content, re.S)[1]
+    rc_line = re.search(r"printf '\\n(.*?)\\n' >> \"\$HOME/\.bashrc\"", content)[1]
+    with tempfile.TemporaryDirectory() as directory:
+      home = Path(directory)
+      updater = home / ".local/bin/update-skills"
+      updater.parent.mkdir(parents=True)
+      updater.write_text('#!/bin/sh\necho ran >> "$HOME/updates"\n')
+      updater.chmod(0o755)
+      (home / "hook").write_text(hook)
+      rc = home / ".bashrc"
+      rc.write_text(rc_line.replace("/etc/bash-update-skills", '"$HOME/hook"') + "\n")
+      env = {"HOME": directory, "PATH": os.environ["PATH"]}
+      for flag in ("--help", "--validate"):
+        subprocess.run([ROOT / "scripts/release.sh", flag], env=env, capture_output=True, check=True, timeout=10)
+      self.assertFalse((home / "updates").exists())
+      subprocess.run(["bash", "--rcfile", str(rc), "-ic", "exit"], env=env, capture_output=True, check=True, timeout=10)
+      if os.geteuid() == 1000:
+        self.assertEqual((home / "updates").read_text(), "ran\n")
+      else:
+        self.assertFalse((home / "updates").exists())
 
   def test_package_failure_stops_installer_before_later_commands(self):
     # An isolated PATH prevents any real package, network, file, or user command.

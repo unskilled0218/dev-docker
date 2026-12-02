@@ -89,7 +89,7 @@ class FilterTests(unittest.TestCase):
 
 class StreamingTests(unittest.TestCase):
   def setUp(self):
-    self.temporary = tempfile.TemporaryDirectory(dir="/tmp/opencode")
+    self.temporary = tempfile.TemporaryDirectory()
     self.addCleanup(self.temporary.cleanup)
     self.root = Path(self.temporary.name)
 
