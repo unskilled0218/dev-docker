@@ -1,4 +1,4 @@
-# OpenCode configuration
+# Token setup for OpenCode Go, Penpot and Git
 
 ## Token files
 

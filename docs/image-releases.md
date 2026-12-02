@@ -23,7 +23,7 @@ The release graph contains only `base` and `npm`. [Android](android-vm.md) build
 
 ## Docker installation
 
-The base build runs [`install-docker.sh`](../scripts/install-docker.sh) before switching to UID 1000. It installs Docker packages from Docker’s Ubuntu repository and grants the user Docker group membership. The build then runs the user setup and [OpenCode configuration](opencode.md). Only interactive Bash startup runs the automatic skills updater.
+The base build runs [`install-docker.sh`](../scripts/install-docker.sh) before switching to UID 1000. It installs Docker packages from Docker’s Ubuntu repository and grants the user Docker group membership. The build then runs the user setup and [OpenCode configuration](token-setup.md#image-configuration). Only interactive Bash startup runs the automatic skills updater.
 
 Keep `scripts/install-docker.sh` and `scripts/configure-opencode.py` as regular, non-symlinked files. Both go into the isolated build context: local builds read working-tree files; publication reads the selected Git commit.
 
@@ -49,7 +49,7 @@ Supply a nonempty CA file no larger than 1 MiB. Both builds copy it as `lan.crt`
 | `~/.gitconfig` | `BUILD_GITCONFIG_FILE` | `.gitconfig` |
 | `~/.config/token` | `BUILD_TOKEN_DIR` | `.config/token/` |
 
-Use the [token file guide](opencode.md#token-files) for OpenCode Go, Git and Penpot. The whole directory is copied, including hidden files. No application-specific key is required merely to copy the directory. Relative overrides resolve from the caller’s working directory; `~` expands to their home.
+Use the [token file guide](token-setup.md#token-files) for OpenCode Go, Git and Penpot. The whole directory is copied, including hidden files. No application-specific key is required merely to copy the directory. Relative overrides resolve from the caller’s working directory; `~` expands to their home.
 
 Use readable directories and regular files. Symlinks, agent sockets and other special files are refused. Limits: 1 MiB per file, 16 MiB total, 1,024 entries including roots, and 16 levels below each root. In the image, UID/GID is `1000:1000`; directories use `0700`, files `0600`, and owner-executable files `0700`. Host files are unchanged.
 

@@ -5,7 +5,7 @@
 | What do you want to do? | Guide |
 |---|---|
 | Build locally, publish, or recover a release | [Image releases](docs/image-releases.md) |
-| Set up an OpenCode Go or Penpot key | [OpenCode token files](docs/opencode.md#token-files) |
+| Set up OpenCode Go, Penpot or Git credentials | [Token setup](docs/token-setup.md#token-files) |
 | Start browsers and connect a client | [Remote Playwright](docs/playwright.md) |
 | Start a headless Android emulator | [Android on Ubuntu Server](docs/android-vm.md) |
 
