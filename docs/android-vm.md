@@ -1,23 +1,14 @@
 # Android emulator on Ubuntu Server
 
-The standalone `android` Compose service runs the headless emulator. Dev containers connect with ADB, and laptops can use scrcpy to see the screen and interact with apps. This setup works for client UI tests and simulated calls or SMS. Use a physical SIM phone for carrier and wired call-audio tests.
-
-- [Android emulator on Ubuntu Server](#android-emulator-on-ubuntu-server)
-  - [Enable KVM on the Ubuntu host](#enable-kvm-on-the-ubuntu-host)
-  - [Start the standalone Compose VM](#start-the-standalone-compose-vm)
-  - [Use the same Android device from multiple containers](#use-the-same-android-device-from-multiple-containers)
-  - [Simulate calls and SMS from a dev container](#simulate-calls-and-sms-from-a-dev-container)
-  - [Control Android from your laptop](#control-android-from-your-laptop)
+Use the headless emulator for UI tests and simulated calls or SMS. Use a physical SIM phone for carrier or wired call-audio tests.
 
 ## Enable KVM on the Ubuntu host
 
-Run `ls -l /dev/kvm` on the x86_64 Ubuntu host. If the device is missing, check hardware virtualization and the host KVM module. If Ubuntu runs inside a VM, enable nested virtualization on the outer host first. The Compose service already maps `/dev/kvm` and uses `KVM_GID` for access.
+On an x86_64 Ubuntu host, run `ls -l /dev/kvm`. If the device is missing, check hardware virtualization and the host KVM module. For Ubuntu inside a VM, enable nested virtualization on the outer host.
 
 ## Start the standalone Compose VM
 
-On an x86_64 Linux Docker host with `/dev/kvm`, run these commands from the repository root. Use Docker Compose 2.17 or later. The build downloads Google's SDK tools and API 36 system image and accepts the Android SDK licenses. Review [the license terms](https://developer.android.com/studio/terms) before building.
-
-The image and Compose service run the emulator as UID 1000 and primary GID 1000. Compose adds the supplementary `KVM_GID` for KVM access. If reusing an existing `android-data` volume, ensure UID 1000 can write its contents.
+Use Compose 2.17 or later. Keep host loopback ports `5037`, `5554` and `5555` free. The build downloads the API 36 system image and accepts the [Android SDK licenses](https://developer.android.com/studio/terms).
 
 ```sh
 export KVM_GID=$(stat -c %g /dev/kvm)
@@ -26,13 +17,11 @@ docker compose -f compose/android.yml exec android id
 docker compose -f compose/android.yml exec android adb devices
 ```
 
-Expect `id` to report UID 1000 and primary GID 1000. Expect `emulator-5554` with status `device`. Keep host loopback ports 5037, 5554, and 5555 free before startup. Compose creates the virtual device on first start and reuses it on later starts. Stop with `docker compose -f compose/android.yml down` in the same shell. The named volume retains apps and device data.
+Expect UID/GID `1000:1000`, supplementary KVM group access, and `emulator-5554` listed as `device`. Run `docker compose -f compose/android.yml down` in the same shell to stop. The `android-data` volume retains apps and data; it must be writable by UID 1000.
 
 ## Use the same Android device from multiple containers
 
-Keep the emulator and its ADB server running in one owner container. Only the owner needs `/dev/kvm` and the AVD volume. Other containers use ADB clients to control the same running device.
-
-For this Ubuntu setup, use `network_mode: host` on the owner and each trusted client service. They then share host loopback. Once `adb devices` lists `emulator-5554` in the owner, run these commands in each client with the same Android platform-tools version:
+The emulator container owns the ADB server. Give each trusted Linux client `network_mode: host` and matching Android platform-tools. In each client:
 
 ```sh
 export ADB_SERVER_SOCKET=tcp:127.0.0.1:5037
@@ -40,13 +29,11 @@ adb devices
 adb -s emulator-5554 shell getprop sys.boot_completed
 ```
 
-Expect `emulator-5554` with status `device` and a boot result of `1`. Port 5037 belongs to the shared ADB server; do not publish it or run `adb kill-server` from a client. A bridge-networked container has its own loopback, so this address will not reach the owner there.
-
-All clients share one screen, installed apps, and app data. Run UI tests one at a time. Stopping the owner disconnects every client.
+Expect `device` and boot result `1`. Bridge clients have a different loopback address. Do not publish port 5037 or run `adb kill-server` from a client. All clients share one screen and data store, so run UI tests one at a time.
 
 ## Simulate calls and SMS from a dev container
 
-The `android` service stores its console token in the `android-vm-console-auth` volume. Run the build and startup command above first. In the trusted client's Compose file, mount that volume read-only (replace `app` with the client service name):
+Mount the owner’s console token read-only in the trusted client:
 
 ```yaml
 services:
@@ -59,7 +46,7 @@ volumes:
     name: android-vm-console-auth
 ```
 
-Recreate the client container. Inside it, run as UID 1000 and link the shared token into your home directory. The link replaces any old manual token copy. Then run console commands directly:
+Recreate the client. As UID 1000, link the token and test the console:
 
 ```sh
 ln -sfn /run/android-console/.emulator_console_auth_token "$HOME/.emulator_console_auth_token"
@@ -69,21 +56,21 @@ adb -s emulator-5554 emu gsm cancel 5550100
 adb -s emulator-5554 emu sms send 5550100 'Test message'
 ```
 
-`gsm list` returns `OK` with no entries when there are no active calls. Recreate the link if the client home is replaced. The client does not need a Docker socket or the emulator's data volume.
+With no active calls, `gsm list` returns `OK` and no entries. Recreate the link if the client home is replaced.
 
 ## Control Android from your laptop
 
-Install `adb` and `scrcpy` on the laptop. The `android` service uses host networking, so SSH on the Ubuntu host can reach the emulator's ADB port (5555). In one laptop terminal, replace `user@ubuntu-server` with your SSH login and keep the tunnel open:
+Install `adb` and `scrcpy`. In one terminal, open an SSH tunnel to the Ubuntu host and leave it running:
 
 ```sh
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15555:127.0.0.1:5555 user@ubuntu-server
 ```
 
-In a second laptop terminal, connect and open the interactive window:
+In another terminal:
 
 ```sh
 adb connect 127.0.0.1:15555
 scrcpy -s 127.0.0.1:15555
 ```
 
-If Android asks to authorize the laptop before scrcpy can connect, use the `android` service's authorized ADB connection to approve the prompt. Close scrcpy when finished, run `adb disconnect 127.0.0.1:15555` on the laptop, then stop the SSH tunnel with `Ctrl+C`.
+If Android requests authorization, approve the laptop through the owner’s authorized ADB connection. When finished, close scrcpy, run `adb disconnect 127.0.0.1:15555`, then stop the tunnel with `Ctrl+C`.

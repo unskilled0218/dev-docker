@@ -1,67 +1,32 @@
-# dev docker
+# Development Docker images
 
-- [dev docker](#dev-docker)
-  - [Notes](#notes)
-    - [Android](#android)
-    - [Tauri](#tauri)
-    - [RN run android on linux](#rn-run-android-on-linux)
+`base` provides an Ubuntu AMD64 development environment with Docker and OpenCode. `npm` adds Node.js and a Playwright client. Browsers run in a separate service.
 
-```bash
-./scripts/release.sh --validate
-./scripts/release.sh --build-only
-./scripts/release.sh
-```
+| What do you want to do? | Guide |
+|---|---|
+| Build locally, publish, or recover a release | [Image releases](docs/image-releases.md) |
+| Set up an OpenCode Go or Penpot key | [OpenCode token files](docs/opencode.md#token-files) |
+| Start browsers and connect a client | [Remote Playwright](docs/playwright.md) |
+| Start a headless Android emulator | [Android on Ubuntu Server](docs/android-vm.md) |
 
-`./scripts/release.sh` publishes only the AMD64 `base` and `npm` images from clean, pushed `main`. Both receive the plain tag from `VERSION` (for example, `0.2.2`) and `latest`. See [image releases](docs/image-releases.md) for settings, package links, credentials, recovery, and [HTTP errors](docs/image-releases.md#http-error-diagnostics). The [Android emulator](docs/android-vm.md) builds separately. Tauri Compose requires an externally supplied `tauri-dev:latest` image.
+## Build or publish
 
-First publication creates missing packages after verifying authenticated owner inventory; no prior local build or manual package creation is needed.
-
-Builds copy one custom CA certificate: `/usr/local/share/ca-certificates/lan.crt`. Set `BUILD_CERT_FILE` to read it from another path. See [certificate inputs and trust](docs/image-releases.md#credentials-and-trust).
-
-Builds also copy `~/.ssh`, `~/.gitconfig`, and all of `~/.config/token` into base; npm inherits them. Compose no longer mounts these host paths. Anyone with the image can extract its keys and tokens. See [private build inputs and rotation](docs/image-releases.md#personal-files) and [OpenCode configuration](docs/opencode.md).
-
-The base image installs Docker from the repository's `scripts/install-docker.sh` before switching users. Validation requires this local installer to be a regular, non-symlinked file and rejects invalid paths before external operations. See [Docker installation](docs/image-releases.md#docker-installation) for build inputs and cleanup.
-
-Both build modes show filtered Docker build logs and phase progress on stderr. See [build logs](docs/image-releases.md#build-logs) for privacy and output limits.
-
-Run browsers in the separate official Playwright service and connect client containers over the shared `development` network. See [remote Playwright setup](docs/playwright.md) for startup order, client versions, and independent clients. The npm image no longer installs local browsers. The base image no longer starts an OpenCode server or sets its default server password.
-
-## Notes
-
-### Android
-
-- https://twosixtech.com/blog/integrating-docker-and-adb/
-
-**Need to run before run container**
+Choose **one** command from the repository root:
 
 ```bash
-adb kill-server && adb -a nodaemon server start &> /dev/null &
+./scripts/release.sh --validate     # Check configuration offline
+./scripts/release.sh --build-only   # Build local base:latest and npm:latest
+./scripts/release.sh                # Publish VERSION (e.g. 0.2.2) and latest
 ```
 
-### Tauri
+**Both builds copy `~/.ssh`, `~/.gitconfig`, and all of `~/.config/token` into the images.** Anyone with image access can recover those files. Check the [build inputs](docs/image-releases.md#personal-files) before building or sharing an image.
 
-```bash
-xhost +local:docker
-```
+## Optional
 
-### RN run android on linux
+- **Tauri on X11:** Supply `tauri-dev:latest` for `compose/tauri-compose.yml`. The host command `xhost +local:docker` grants local Docker clients display access.
+- **Host ADB:** For the [host ADB setup](https://twosixtech.com/blog/integrating-docker-and-adb/), start the server on the host before starting clients: `adb kill-server && adb -a nodaemon server start`. This listens on all interfaces. The [standalone emulator](docs/android-vm.md) uses its own loopback server instead.
+- **React Native on Linux:** Add this entry to `scripts` in the app’s `package.json`, then run `npm run android-linux`:
 
-1. Edit package.json
-
-```json
-{
-	"scripts": {
-		...
-
-		"android-linux": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res && react-native run-android",
-
-		...
-	}
-}
-```
-
-2. Run command
-
-```bash
-npm run android-linux
-```
+  ```json
+  "android-linux": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res && react-native run-android"
+  ```
