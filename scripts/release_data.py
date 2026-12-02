@@ -95,7 +95,7 @@ def settings(root):
               for name, file, parent in GRAPH]
   require(config["images"] == expected, "Expected the ordered two-image dependency graph")
   regular(root, "scripts/install-docker.sh")
-  regular(root, "scripts/configure-penpot.py")
+  regular(root, "scripts/configure-opencode.py")
   for item in expected:
     content = read(regular(root, item["dockerfile"])).decode()
     if item["parent"]:
@@ -844,7 +844,7 @@ def snapshot(root, work, config, local):
     value = read(regular(root, name)) if local else blob(root, config["commit"], name)
     (context / name).write_bytes(value)
   (context / "scripts").mkdir()
-  for name in ("scripts/install-docker.sh", "scripts/configure-penpot.py"):
+  for name in ("scripts/install-docker.sh", "scripts/configure-opencode.py"):
     value = read(regular(root, name)) if local else blob(root, config["commit"], name)
     (context / name).write_bytes(value)
   for name, _, _ in CERTIFICATES:

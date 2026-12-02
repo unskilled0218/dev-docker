@@ -37,11 +37,11 @@ USER ${USER_NAME}
 RUN mkdir -p /home/${USER_NAME}/workdir &&\
   curl -fsSL https://git.l.an/dev/agents/raw/branch/main/scripts/setup.sh | bash
 
-COPY --chown=1000:1000 scripts/configure-penpot.py /tmp/configure-penpot.py
+COPY --chown=1000:1000 scripts/configure-opencode.py /tmp/configure-opencode.py
 RUN test -x /home/${USER_NAME}/.opencode/bin/opencode &&\
-  python3 /tmp/configure-penpot.py &&\
+  python3 /tmp/configure-opencode.py &&\
   mkdir -p -m 0700 /home/${USER_NAME}/.config/token &&\
-  rm /tmp/configure-penpot.py
+  rm /tmp/configure-opencode.py
 
 COPY --chown=1000:1000 user-config/ssh/ /home/container/.ssh/
 COPY --chown=1000:1000 user-config/gitconfig /home/container/.gitconfig

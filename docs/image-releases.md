@@ -44,15 +44,15 @@ Only AMD64 is supported by the release contract; this change does not certify ot
 
 ## Docker installation
 
-Offline validation requires `scripts/install-docker.sh` and `scripts/configure-penpot.py` to exist as regular, non-symlinked files inside the project. Missing or symlinked helper paths are refused in all modes before credential or certificate loading, Docker, network operations, locks, or build preparation. No executable permission or helper-content validation is added.
+Offline validation requires `scripts/install-docker.sh` and `scripts/configure-opencode.py` to exist as regular, non-symlinked files inside the project. Missing or symlinked helper paths are refused in all modes before credential or certificate loading, Docker, network operations, locks, or build preparation. No executable permission or helper-content validation is added.
 
 The base image copies `scripts/install-docker.sh` into `/tmp` and runs it with Bash before `USER ${USER_NAME}`. The installer uses `set -euo pipefail` and apt-get so command failures stop the build. Each package-installing RUN removes `/var/lib/apt/lists/*`; the installer RUN also removes the temporary script. Docker packages still come from Docker's Ubuntu repository, and the existing UID 1000 user joins the docker group.
 
-The isolated context includes the configured Dockerfiles, the captured `lan.crt`, `scripts/install-docker.sh`, `scripts/configure-penpot.py`, and captured [personal files](#personal-files). Build-only reads current working-tree helpers; publication reads their selected Git commit blobs. The separate user setup download remains unchanged; package downloads still require network access. Python 3 is installed in the base image to merge [Penpot MCP configuration](penpot-mcp.md) after OpenCode setup.
+The isolated context includes the configured Dockerfiles, the captured `lan.crt`, `scripts/install-docker.sh`, `scripts/configure-opencode.py`, and captured [personal files](#personal-files). Build-only reads current working-tree helpers; publication reads their selected Git commit blobs. The separate user setup download remains unchanged; package downloads still require network access. Python 3 is installed in the base image to merge [OpenCode configuration](opencode.md) after OpenCode setup.
 
 ## Credentials and trust
 
-Credential-file precedence is nonempty `GIT_TOKEN`, then nonempty deprecated `FORGEJO_TOKEN_FILE`, then configured `token_file`, which defaults to `~/.config/token/git`. These variables contain file paths, never token values. Username precedence is nonempty `GIT_USERNAME`, then nonempty deprecated `FORGEJO_USERNAME`, then configured `username`. Empty overrides are treated as unset. Existing `~/.config/git/token` files are supported through an explicit setting or override, not automatic fallback. Follow the [shared token directory migration](penpot-mcp.md#token-files) before using the new default.
+Credential-file precedence is nonempty `GIT_TOKEN`, then nonempty deprecated `FORGEJO_TOKEN_FILE`, then configured `token_file`, which defaults to `~/.config/token/git`. These variables contain file paths, never token values. Username precedence is nonempty `GIT_USERNAME`, then nonempty deprecated `FORGEJO_USERNAME`, then configured `username`. Empty overrides are treated as unset. Existing `~/.config/git/token` files are supported through an explicit setting or override, not automatic fallback. Follow the [shared token directory migration](opencode.md#token-files) before using the new default.
 
 Use a non-symlink, user-owned regular token file outside the repository, mode 0600 or 0400, containing a private repository/package-capable token. Never commit it or put its value in arguments, shell history, `.env`, or logs. Both build modes retain this credential check; publication uses the token for API calls and Docker login through stdin. The unused Dockerfile BuildKit secret mount and `--secret` argument have been removed. The independently copied token directory now enters the image; a publication-token override does not replace its `git` file. Penpot's key is copied if present, but is not required by the build script.
 
@@ -73,6 +73,8 @@ Both build modes require these paths outside the repository:
 - `~/.ssh`: override with `BUILD_SSH_DIR`; copied through `user-config/ssh/` to `/home/container/.ssh/`.
 - `~/.gitconfig`: override with `BUILD_GITCONFIG_FILE`; copied through `user-config/gitconfig` to `/home/container/.gitconfig`.
 - `~/.config/token`: override with `BUILD_TOKEN_DIR`; copied through `user-config/token/` to `/home/container/.config/token/`.
+
+For OpenCode Go, save your subscribed workspace’s API key as `opencode-go.key` in that token directory before building. Use mode `0600` and store only the key, without a trailing newline. Both images configure OpenCode to read the copied file; no interactive login is needed. The key is optional for builds and is extractable by anyone with image access.
 
 Empty overrides use defaults. `~` expands to the caller's home; relative overrides use the caller's working directory. Include every nested and hidden file, not just Git and Penpot tokens. Empty directories and an empty Git config are allowed. Symlinked paths, agent sockets, FIFOs, other special files, and unreadable inputs are refused before builder operations. Limits are 1 MiB per file, 16 MiB total, 1,024 entries including roots, and 16 levels below each root. `--validate` reads none of these inputs.
 

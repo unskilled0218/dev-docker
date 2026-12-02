@@ -11,7 +11,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("configure_penpot", ROOT / "scripts/configure-penpot.py")
+SPEC = importlib.util.spec_from_file_location("configure_opencode", ROOT / "scripts/configure-opencode.py")
 configure = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(configure)
 
@@ -50,6 +50,22 @@ class PenpotConfigTests(unittest.TestCase):
     self.assertEqual(result["permissions"], [])
     self.assertEqual(result["mcp"]["timeout"], original["mcp"]["timeout"])
     self.assertEqual(result["mcp"]["servers"], {"other": other, "penpot": configure.SERVER})
+
+  def test_installed_link_becomes_private_config_with_go_key_reference(self):
+    self.directory.mkdir(parents=True)
+    defaults = self.root / "agents/opencode.jsonc"
+    defaults.parent.mkdir()
+    original = '{"model":"opencode-go/deepseek-v4.1-flash"}'
+    defaults.write_text(original)
+    path = self.directory / "opencode.jsonc"
+    path.symlink_to(defaults)
+    configure.configure(self.directory, defaults)
+    self.assertFalse(path.is_symlink())
+    self.assertEqual(defaults.read_text(), original)
+    config = json.loads(path.read_text())
+    self.assertEqual(config["model"], "opencode-go/deepseek-v4.1-flash")
+    self.assertEqual(config["providers"]["opencode-go"]["settings"]["apiKey"],
+                     "{file:/home/container/.config/token/opencode-go.key}")
 
   def test_preserves_jsonc_settings_without_creating_second_config(self):
     self.directory.mkdir(parents=True)
@@ -152,10 +168,10 @@ class PenpotConfigTests(unittest.TestCase):
     directory.mkdir(parents=True)
     path = directory / "opencode.json"
     path.write_text('{"secret":"synthetic-private-value",')
-    result = subprocess.run([shutil.which("python3"), str(ROOT / "scripts/configure-penpot.py")],
+    result = subprocess.run([shutil.which("python3"), str(ROOT / "scripts/configure-opencode.py")],
                             env={"HOME": str(self.root)}, capture_output=True, text=True, timeout=10)
     self.assertNotEqual(result.returncode, 0)
-    self.assertIn("Penpot configuration refused", result.stderr)
+    self.assertIn("OpenCode configuration refused", result.stderr)
     self.assertNotIn("synthetic-private-value", result.stdout + result.stderr)
 
   def test_cli_malformed_jsonc_refuses_and_preserves_private_input(self):
@@ -164,10 +180,10 @@ class PenpotConfigTests(unittest.TestCase):
     path = directory / "opencode.jsonc"
     original = b'// Private config\r\n{"username":"synthetic-private-value",,}\r\n'
     path.write_bytes(original)
-    result = subprocess.run([shutil.which("python3"), str(ROOT / "scripts/configure-penpot.py")],
+    result = subprocess.run([shutil.which("python3"), str(ROOT / "scripts/configure-opencode.py")],
                             env={"HOME": str(self.root)}, capture_output=True, text=True, timeout=10)
     self.assertNotEqual(result.returncode, 0)
-    self.assertIn("Penpot configuration refused", result.stderr)
+    self.assertIn("OpenCode configuration refused", result.stderr)
     self.assertNotIn("synthetic-private-value", result.stdout + result.stderr)
     self.assertNotIn("Traceback", result.stderr)
     self.assertEqual(path.read_bytes(), original)
@@ -218,12 +234,12 @@ class ImageContracts(unittest.TestCase):
     content = (ROOT / "Dockerfile/base.Dockerfile").read_text()
     user = content.index("USER ${USER_NAME}")
     setup = content.index("scripts/setup.sh | bash")
-    run = content.index("python3 /tmp/configure-penpot.py")
+    run = content.index("python3 /tmp/configure-opencode.py")
     self.assertLess(user, setup)
     self.assertLess(setup, run)
-    self.assertIn("COPY --chown=1000:1000 scripts/configure-penpot.py", content)
+    self.assertIn("COPY --chown=1000:1000 scripts/configure-opencode.py", content)
     self.assertIn("test -x /home/${USER_NAME}/.opencode/bin/opencode", content)
-    self.assertIn("rm /tmp/configure-penpot.py", content)
+    self.assertIn("rm /tmp/configure-opencode.py", content)
     self.assertNotIn("PENPOT_MCP_KEY", content)
     self.assertNotIn("--mount=type=secret", content)
     for source, target in (("ssh/", ".ssh/"), ("gitconfig", ".gitconfig"), ("token/", ".config/token/")):

@@ -152,12 +152,12 @@ class LocalContractTests(ReleaseFixture):
     installer.symlink_to(target.name)
     self.assert_source_refused_before_external_operations("Symlink source refused")
 
-  def test_missing_penpot_configurator_refuses_before_external_operations(self):
-    (self.project / "scripts/configure-penpot.py").unlink()
+  def test_missing_opencode_configurator_refuses_before_external_operations(self):
+    (self.project / "scripts/configure-opencode.py").unlink()
     self.assert_source_refused_before_external_operations("Required source file is missing")
 
-  def test_symlinked_penpot_configurator_refuses_before_external_operations(self):
-    helper = self.project / "scripts/configure-penpot.py"
+  def test_symlinked_opencode_configurator_refuses_before_external_operations(self):
+    helper = self.project / "scripts/configure-opencode.py"
     target = helper.with_name("configurator-target.py")
     helper.rename(target)
     helper.symlink_to(target.name)
@@ -599,7 +599,7 @@ class DataBoundaryTests(ReleaseFixture):
         data.snapshot(self.project, work, config, local)
         context = work / "context"
         self.assertEqual(sorted(path.name for path in context.iterdir()), ["Dockerfile", *sorted(originals), "scripts", "user-config"])
-        self.assertEqual(sorted(path.name for path in (context / "scripts").iterdir()), ["configure-penpot.py", "install-docker.sh"])
+        self.assertEqual(sorted(path.name for path in (context / "scripts").iterdir()), ["configure-opencode.py", "install-docker.sh"])
         for name, value in originals.items():
           self.assertEqual((context / name).read_bytes(), value)
         self.assertEqual(config["certificate_hash"], data.certificate_fingerprint(originals))
@@ -619,7 +619,7 @@ class DataBoundaryTests(ReleaseFixture):
         data.snapshot(self.project, work, config, local)
         captured = work / "context/scripts/install-docker.sh"
         self.assertEqual(captured.read_bytes(), installer.read_bytes() if local else committed)
-        self.assertEqual(sorted(path.name for path in captured.parent.iterdir()), ["configure-penpot.py", "install-docker.sh"])
+        self.assertEqual(sorted(path.name for path in captured.parent.iterdir()), ["configure-opencode.py", "install-docker.sh"])
 
   def test_base_dockerfile_copies_all_certificates_before_trust_update(self):
     content = (self.project / "Dockerfile/base.Dockerfile").read_text()
@@ -628,7 +628,7 @@ class DataBoundaryTests(ReleaseFixture):
     self.assertLess(content.index(copy), content.index("update-ca-certificates"))
 
   def test_configurator_snapshot_uses_worktree_locally_and_commit_for_publication(self):
-    helper = self.project / "scripts/configure-penpot.py"
+    helper = self.project / "scripts/configure-opencode.py"
     committed = helper.read_bytes()
     helper.write_bytes(committed + b"\n# Local change\n")
     for local in (True, False):
@@ -639,7 +639,7 @@ class DataBoundaryTests(ReleaseFixture):
           data.init(self.project, work, "local")
         config = ports.document(work / "settings.json") | {"commit": self.state()["commit"]}
         data.snapshot(self.project, work, config, local)
-        self.assertEqual((work / "context/scripts/configure-penpot.py").read_bytes(),
+        self.assertEqual((work / "context/scripts/configure-opencode.py").read_bytes(),
                          helper.read_bytes() if local else committed)
 
   def test_git_token_default_and_explicit_legacy_path(self):

@@ -18,7 +18,7 @@ First publication creates missing packages after verifying authenticated owner i
 
 Builds copy one custom CA certificate: `/usr/local/share/ca-certificates/lan.crt`. Set `BUILD_CERT_FILE` to read it from another path. See [certificate inputs and trust](docs/image-releases.md#credentials-and-trust).
 
-Builds also copy `~/.ssh`, `~/.gitconfig`, and all of `~/.config/token` into base; npm inherits them. Compose no longer mounts these host paths. Anyone with the image can extract its keys and tokens. See [private build inputs and rotation](docs/image-releases.md#personal-files) and [Penpot setup](docs/penpot-mcp.md).
+Builds also copy `~/.ssh`, `~/.gitconfig`, and all of `~/.config/token` into base; npm inherits them. Compose no longer mounts these host paths. Anyone with the image can extract its keys and tokens. See [private build inputs and rotation](docs/image-releases.md#personal-files) and [OpenCode configuration](docs/opencode.md).
 
 The base image installs Docker from the repository's `scripts/install-docker.sh` before switching users. Validation requires this local installer to be a regular, non-symlinked file and rejects invalid paths before external operations. See [Docker installation](docs/image-releases.md#docker-installation) for build inputs and cleanup.
 

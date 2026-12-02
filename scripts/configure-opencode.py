@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge token-free Penpot defaults without loading OpenCode or runtime secrets."""
+"""Merge OpenCode image defaults without loading runtime secrets."""
 
 import json
 from pathlib import Path
@@ -52,13 +52,19 @@ def object_field(parent, key):
   return parent[key]
 
 
-def configure(directory):
+def configure(directory, installed_defaults=None):
   directory = Path(directory)
   if any(path.is_symlink() for path in (directory, *directory.parents)):
     raise ValueError("Symlink configuration directory refused")
   paths = [directory / name for name in ("opencode.json", "opencode.jsonc")]
-  if any(path.is_symlink() for path in paths):
-    raise ValueError("Symlink configuration file refused")
+  for path in paths:
+    if path.is_symlink():
+      # Setup links the global JSONC to the skills checkout. Read only that
+      # known file; the atomic replace below leaves the checkout untouched.
+      if (path.name != "opencode.jsonc" or installed_defaults is None
+          or path.readlink() != installed_defaults
+          or installed_defaults.resolve() != installed_defaults or not installed_defaults.is_file()):
+        raise ValueError("Symlink configuration file refused")
   existing = [path for path in paths if path.exists()]
   if len(existing) > 1:
     raise ValueError("Conflicting JSON and JSONC configurations")
@@ -74,6 +80,8 @@ def configure(directory):
   config.setdefault("$schema", "https://opencode.ai/config.json")
   servers = object_field(object_field(config, "mcp"), "servers")
   servers["penpot"] = dict(SERVER)
+  go = object_field(object_field(config, "providers"), "opencode-go")
+  object_field(go, "settings")["apiKey"] = "{file:/home/container/.config/token/opencode-go.key}"
   directory.mkdir(parents=True, exist_ok=True, mode=0o700)
   temporary = None
   try:
@@ -89,7 +97,7 @@ def configure(directory):
 
 if __name__ == "__main__":
   try:
-    configure(Path.home() / ".config/opencode")
+    configure(Path.home() / ".config/opencode", Path.home() / ".local/share/opencode/agents/opencode.jsonc")
   except (OSError, ValueError):
     # Existing config may contain private settings; never print parser input.
-    sys.exit("Penpot configuration refused; check config permissions, format, and conflicting files")
+    sys.exit("OpenCode configuration refused; check config permissions, format, and conflicting files")

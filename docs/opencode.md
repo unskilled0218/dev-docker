@@ -1,6 +1,6 @@
-# Penpot MCP
+# OpenCode configuration
 
-- [Penpot MCP](#penpot-mcp)
+- [OpenCode configuration](#opencode-configuration)
   - [Token files](#token-files)
   - [Compose](#compose)
   - [Image configuration](#image-configuration)
@@ -56,11 +56,18 @@ Every copied token is extractable by anyone with image access, including from ca
 
 ## Image configuration
 
-After setup, the base image merges this server into `/home/container/.config/opencode/opencode.json` as `container`; npm inherits it:
+During the base image build, [`scripts/configure-opencode.py`](../scripts/configure-opencode.py) runs as `container`. It adds the Penpot MCP server and the [OpenCode Go key reference](image-releases.md#personal-files) to the user’s global OpenCode config. The npm image inherits both settings:
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "opencode-go": {
+      "settings": {
+        "apiKey": "{file:/home/container/.config/token/opencode-go.key}"
+      }
+    }
+  },
   "mcp": {
     "servers": {
       "penpot": {
@@ -73,7 +80,7 @@ After setup, the base image merges this server into `/home/container/.config/ope
 }
 ```
 
-The configuration keeps the literal file reference; OpenCode reads the baked key at runtime. Personal files are copied after setup and this configuration step. Existing settings and other servers are retained; the Penpot entry is replaced with these defaults. A sole existing `opencode.jsonc` is updated in place, preserving settings but normalizing formatting and removing comments. Invalid or duplicate keys, symlinks, and simultaneous JSON/JSONC files are refused without overwrite. Output is written atomically with mode `0600`.
+The configuration keeps literal file references; OpenCode reads the baked keys at runtime. Personal files are copied after setup and this configuration step. Existing settings and other servers are retained; the Penpot entry is replaced with these defaults. A sole existing `opencode.jsonc` is updated in place, preserving settings but normalizing formatting and removing comments. Setup’s link to the skills checkout’s `opencode.jsonc` is replaced with an image-local copy. Other symlinks, invalid or duplicate keys, and simultaneous JSON/JSONC files are refused without overwrite. Output is written atomically with mode `0600`.
 
 JSONC supports line/block comments and a single trailing comma after a value. Double commas, comma-only containers, and missing values are rejected before any write, preserving the original bytes and directory contents. Strings containing comment markers, escaped quotes, or comma/bracket text remain unchanged. CLI refusal returns a nonzero status and a sanitized message without printing config contents.
 

@@ -152,8 +152,8 @@ elif tool == "docker":
     context = Path(args[-1])
     assert (context / "lan.crt").read_text() == "test-certificate\n"
     assert sorted(item.name for item in context.iterdir()) == ["Dockerfile", "lan.crt", "scripts", "user-config"]
-    assert sorted(item.name for item in (context / "scripts").iterdir()) == ["configure-penpot.py", "install-docker.sh"]
-    assert (context / "scripts/configure-penpot.py").read_bytes()
+    assert sorted(item.name for item in (context / "scripts").iterdir()) == ["configure-opencode.py", "install-docker.sh"]
+    assert (context / "scripts/configure-opencode.py").read_bytes()
     assert (context / "scripts/install-docker.sh").read_bytes()
     assert "test-secret" not in " ".join(args)
     assert not (context / "token").exists()
